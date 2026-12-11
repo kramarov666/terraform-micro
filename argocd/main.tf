@@ -34,6 +34,7 @@ locals {
   static_apps = [
     file("${path.module}/manifests/argocd/namespaces.yaml"),
     file("${path.module}/manifests/argocd/miracle6.yaml"),
+    file("${path.module}/manifests/argocd/abcd.yaml"),
     file("${path.module}/manifests/argocd/consul.yaml"),
     file("${path.module}/manifests/argocd/external-secrets.yaml"),
     file("${path.module}/manifests/argocd/prometheus-kafka-exporter.yaml"),
