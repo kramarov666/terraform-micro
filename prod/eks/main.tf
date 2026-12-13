@@ -1,6 +1,10 @@
 locals {
   name_prefix  = "${var.project_name}-${var.environment}"
   cluster_name = "${local.name_prefix}-eks"
+
+  default_tags = merge(var.tags, {
+    Environment = var.environment
+  })
 }
 
 data "aws_caller_identity" "current" {}
@@ -27,7 +31,7 @@ module "vpc" {
   private_subnet_cidrs    = local.private_subnets
   karpenter_discovery_tag = local.cluster_name
   azs                     = var.azs
-  tags                    = var.tags
+  tags                    = local.default_tags
 }
 
 module "eks" {

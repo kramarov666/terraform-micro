@@ -63,7 +63,6 @@ variable "tags" {
   type        = map(string)
   default = {
     Project     = "terraform-micro"
-    Environment = "stg"
     ManagedBy   = "terraform"
   }
 }
