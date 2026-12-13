@@ -8,7 +8,7 @@ This project provisions an AWS VPC and an EKS cluster using:
 
 ## Prerequisites
 
-- Terraform >= 1.5.0
+- Terraform >= 1.15.0
 - AWS CLI configured with an account and region
 - IAM permissions to create VPC, EKS, IAM roles, and S3/DynamoDB state resources
 
@@ -34,13 +34,37 @@ cp backend.hcl.example backend.hcl
 
 Edit `backend.hcl` with your bucket name, key, region, and DynamoDB table.
 
-## Initialize and apply
+## Environments
+
+Terraform roots are grouped by environment and component:
+
+- `prod/eks/` keeps the existing state key `terraform-micro/eks/terraform.tfstate`.
+- `prod/argocd/` keeps the existing Argo CD state key.
+- `stg/eks/` uses `terraform-micro/stg/terraform.tfstate`.
+- `stg/argocd/` uses `terraform-micro/stg/argocd/terraform.tfstate`.
+
+The roots share reusable modules under `modules/`.
+
+Initialize and plan production with:
 
 ```bash
-terraform init -backend-config=backend.hcl
-terraform plan
-terraform apply
+terraform -chdir=prod/eks init
+terraform -chdir=prod/eks plan -var="cicd_admin_role_arn=<role-arn>"
 ```
+
+For staging, provide the staging Vault unseal key and backup bucket as well:
+
+```bash
+terraform -chdir=stg/eks init
+terraform -chdir=stg/eks plan \
+  -var="cicd_admin_role_arn=<role-arn>" \
+  -var="vault_unseal_kms_key_arn=<staging-key-arn>" \
+  -var="vault_backup_s3_bucket=<staging-backup-bucket>"
+```
+
+Initialize and plan the Argo CD roots after their EKS roots are applied. Both
+require `k8s_git_repository_ssh_private_key`; the staging root reads outputs
+from the staging EKS state.
 
 ## Karpenter
 

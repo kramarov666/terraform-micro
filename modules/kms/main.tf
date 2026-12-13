@@ -57,7 +57,7 @@ resource "aws_kms_key_policy" "ebs" {
         Effect = "Allow"
 
         Principal = {
-          AWS = aws_iam_role.aws_ebs_csi_driver_role.arn
+          AWS = var.ebs_csi_driver_role_arn
         }
         Action = [
           "kms:Decrypt",

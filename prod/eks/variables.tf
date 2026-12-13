@@ -13,13 +13,13 @@ variable "project_name" {
 variable "environment" {
   description = "Deployment environment"
   type        = string
-  default     = "prod"
+  default     = "stg"
 }
 
 variable "vpc_cidr" {
   description = "CIDR block for the VPC"
   type        = string
-  default     = "10.0.0.0/16"
+  default     = "10.1.0.0/16"
 }
 
 variable "azs" {
@@ -63,7 +63,7 @@ variable "tags" {
   type        = map(string)
   default = {
     Project     = "terraform-micro"
-    Environment = "prod"
+    Environment = "stg"
     ManagedBy   = "terraform"
   }
 }
@@ -82,11 +82,9 @@ variable "cicd_admin_role_arn" {
 variable "vault_unseal_kms_key_arn" {
   description = "ARN of the KMS key used by Vault for auto-unseal"
   type        = string
-  default     = "arn:aws:kms:us-east-1:326130805573:key/ffd1cb71-9c5b-43de-b031-58ca812c8dfa"
 }
 
 variable "vault_backup_s3_bucket" {
   description = "S3 bucket name for Vault backups"
   type        = string
-  default     = "prod-vault-backups-326130805573-us-east-1"
 }

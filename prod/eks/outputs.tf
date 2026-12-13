@@ -45,12 +45,12 @@ output "ebs_driver_role_arn" {
 
 output "kms_ebs_key_arn" {
   description = "ARN of the KMS key for EBS volume encryption"
-  value       = aws_kms_key.ebs.arn
+  value       = module.kms.ebs_key_arn
 }
 
 output "kms_ebs_key_id" {
   description = "ID of the KMS key for EBS volume encryption"
-  value       = aws_kms_key.ebs.key_id
+  value       = module.kms.ebs_key_id
 }
 
 output "vault_unseal_kms_key_arn" {
@@ -60,12 +60,12 @@ output "vault_unseal_kms_key_arn" {
 
 output "vault_unseal_role_arn" {
   description = "ARN of the IAM role assumed by the Vault server service account"
-  value       = aws_iam_role.vault_unseal.arn
+  value       = module.vault.unseal_role_arn
 }
 
 output "vault_backup_recovery_role_arn" {
   description = "ARN of the IAM role assumed by the Vault backup recovery service account"
-  value       = aws_iam_role.vault_backup_recovery.arn
+  value       = module.vault.backup_recovery_role_arn
 }
 
 output "karpenter_controller_role_arn" {

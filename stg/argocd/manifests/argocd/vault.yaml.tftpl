@@ -1,0 +1,68 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vault
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  sources:
+
+  - repoURL: https://helm.releases.hashicorp.com
+    chart: vault
+    targetRevision: 0.34.1
+    helm:
+      releaseName: vault
+      valueFiles:
+        - $values/value-files/vault/values.yaml
+      parameters:
+        - name: server.serviceAccount.annotations.eks\.amazonaws\.com/role-arn
+          value: "${vault_unseal_role_arn}"
+        - name: server.extraEnvironmentVars.AWS_REGION
+          value: "${aws_region}"
+        - name: server.ha.config
+          value: |
+            ui = true
+
+            listener "tcp" {
+              tls_disable = 1
+              address = "[::]:8200"
+              cluster_address = "[::]:8201"
+            }
+
+            storage "consul" {
+              address = "consul-consul-server.consul.svc.cluster.local:8500"
+              path = "vault/"
+            }
+
+            service_registration "kubernetes" {}
+
+            seal "awskms" {
+              region = "${aws_region}"
+              kms_key_id = "${vault_kms_key_arn}"
+            }
+
+  - repoURL: git@github.com:kramarov666/miracle6-k8s.git
+    targetRevision: main
+    ref: manifests
+    path: vault
+
+  - repoURL: git@github.com:kramarov666/miracle6-k8s.git
+    targetRevision: main
+    ref: values
+
+  destination:
+    server: "https://kubernetes.default.svc"
+    namespace: vault
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      name: vault-agent-injector-cfg
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle

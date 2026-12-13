@@ -3,6 +3,8 @@ locals {
   cluster_name = "${local.name_prefix}-eks"
 }
 
+data "aws_caller_identity" "current" {}
+
 data "aws_availability_zones" "available" {}
 
 locals {
@@ -17,7 +19,7 @@ locals {
 }
 
 module "vpc" {
-  source = "../modules/vpc"
+  source = "../../modules/vpc"
 
   name                    = local.name_prefix
   vpc_cidr                = var.vpc_cidr
@@ -108,7 +110,7 @@ module "eks" {
           device_name = "/dev/xvda"
           ebs = {
             encrypted  = true
-            kms_key_id = aws_kms_key.ebs.arn
+            kms_key_id = module.kms.ebs_key_arn
           }
         }
       }
@@ -142,7 +144,7 @@ resource "aws_iam_policy" "eks_additional" {
         "kms:DescribeKey"
       ],
       "Effect" : "Allow",
-      "Resource" : aws_kms_key.ebs.arn
+      "Resource" : module.kms.ebs_key_arn
       }
     ]
   })
@@ -153,13 +155,13 @@ resource "aws_iam_policy" "eks_additional" {
 
 #Aws load balancer controller part
 resource "aws_iam_policy" "AWSLoadBalancerControllerIAMPolicy" {
-  name   = "AWSLoadBalancerControllerIAMPolicy"
+  name   = var.environment == "prod" ? "AWSLoadBalancerControllerIAMPolicy" : "${local.name_prefix}-AWSLoadBalancerControllerIAMPolicy"
   policy = file("${path.module}/files/AWSLoadBalancerControllerIAMPolicy.json")
   tags   = var.tags
 }
 
 resource "aws_iam_role" "aws_load_balancer_controller" {
-  name = "aws-load-balancer-controller"
+  name = var.environment == "prod" ? "aws-load-balancer-controller" : "${local.name_prefix}-aws-load-balancer-controller"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -217,7 +219,7 @@ resource "aws_eks_access_policy_association" "eks-devops-cluster-access" {
 
 #EBS csi driver part
 resource "aws_iam_policy" "ebs_csi_driver" {
-  name = "AmazonEKS_EBS_CSI_DriverPolicy"
+  name = var.environment == "prod" ? "AmazonEKS_EBS_CSI_DriverPolicy" : "${local.name_prefix}-AmazonEKS_EBS_CSI_DriverPolicy"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -233,7 +235,7 @@ resource "aws_iam_policy" "ebs_csi_driver" {
           "kms:RevokeGrant"
         ]
 
-        Resource = aws_kms_key.ebs.arn
+        Resource = module.kms.ebs_key_arn
       },
       {
         Sid    = "AllowForEbsCsiDriverEncryption"
@@ -247,7 +249,7 @@ resource "aws_iam_policy" "ebs_csi_driver" {
           "kms:DescribeKey"
         ]
 
-        Resource = aws_kms_key.ebs.arn
+        Resource = module.kms.ebs_key_arn
       }
     ]
   })
@@ -255,7 +257,7 @@ resource "aws_iam_policy" "ebs_csi_driver" {
 
 
 resource "aws_iam_role" "aws_ebs_csi_driver_role" {
-  name = "AmazonEKS_EBS_CSI_DriverRole"
+  name = var.environment == "prod" ? "AmazonEKS_EBS_CSI_DriverRole" : "${local.name_prefix}-AmazonEKS_EBS_CSI_DriverRole"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
