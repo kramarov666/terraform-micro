@@ -9,7 +9,7 @@ provider "aws" {
 terraform {
   backend "s3" {
     bucket = "prod-tfstate-bucket-326130805573-us-east-1"
-    key    = "terraform-micro/stg/terraform.tfstate"
+    key    = "terraform-micro/stg/eks/terraform.tfstate"
     region = "us-east-1"
   }
 

@@ -38,9 +38,9 @@ Edit `backend.hcl` with your bucket name, key, region, and DynamoDB table.
 
 Terraform roots are grouped by environment and component:
 
-- `prod/eks/` keeps the existing state key `terraform-micro/eks/terraform.tfstate`.
-- `prod/argocd/` keeps the existing Argo CD state key.
-- `stg/eks/` uses `terraform-micro/stg/terraform.tfstate`.
+- `prod/eks/` uses `terraform-micro/prod/eks/terraform.tfstate`.
+- `prod/argocd/` uses `terraform-micro/prod/argocd/terraform.tfstate`.
+- `stg/eks/` uses `terraform-micro/stg/eks/terraform.tfstate`.
 - `stg/argocd/` uses `terraform-micro/stg/argocd/terraform.tfstate`.
 
 The roots share reusable modules under `modules/`.

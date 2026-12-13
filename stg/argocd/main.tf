@@ -3,12 +3,16 @@ data "terraform_remote_state" "eks" {
 
   config = {
     bucket = "prod-tfstate-bucket-326130805573-us-east-1"
-    key    = "terraform-micro/stg/terraform.tfstate"
+    key    = "terraform-micro/stg/eks/terraform.tfstate"
     region = var.aws_region
   }
 }
 
 locals {
+  default_tags = merge(var.tags, {
+    Environment = var.environment
+  })
+
   application_template_variables = {
     cluster_name                   = data.terraform_remote_state.eks.outputs.eks_cluster_name
     cluster_endpoint               = data.terraform_remote_state.eks.outputs.eks_cluster_endpoint
