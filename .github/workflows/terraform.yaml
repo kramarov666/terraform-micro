@@ -1,15 +1,23 @@
 name: terraform
 
 concurrency:
-  group: terraform-prod
+  group: terraform-${{ inputs.environment }}
   cancel-in-progress: true
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy
+        required: true
+        type: choice
+        default: stg
+        options:
+          - stg
+          - prod
 
 env:
   TF_VERSION: 1.15
-  TF_PLUGIN_CACHE_DIR_PREFIX: /home/runner/work/terraform-micro/terraform-micro/
-  TF_PLUGIN_CACHE_DIR_SUFIX: /.terraform.d/plugin-cache
 
 permissions:
   id-token: write
@@ -18,15 +26,11 @@ permissions:
 jobs:
 
   terraform-eks-plan:
-    environment: preprod
+    environment: ${{ inputs.environment == 'prod' && 'preprod' || 'stg' }}
     runs-on: ubuntu-latest
     env: 
-      TF_PLUGIN_CACHE_DIR: /home/runner/work/terraform-micro/terraform-micro/eks/.terraform.d/plugin-cache
-
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./eks
+      TF_ROOT: ${{ inputs.environment }}/eks
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/${{ inputs.environment }}/eks/.terraform.d/plugin-cache
   
     steps:
 
@@ -43,47 +47,58 @@ jobs:
         role-to-assume: ${{ vars.TF_ROLE_ARN_READONLY }}
         role-session-name: tf-session
         aws-region: ${{ vars.AWS_DEFAULT_REGION }}
+
+    - name: Validate Vault variables
+      env:
+        VAULT_UNSEAL_KMS_KEY_ARN: ${{ vars.VAULT_UNSEAL_KMS_KEY_ARN }}
+        VAULT_BACKUP_S3_BUCKET: ${{ vars.VAULT_BACKUP_S3_BUCKET }}
+      run: |
+        test -n "$VAULT_UNSEAL_KMS_KEY_ARN" || { echo "::error::Set VAULT_UNSEAL_KMS_KEY_ARN in the selected GitHub environment"; exit 1; }
+        test -n "$VAULT_BACKUP_S3_BUCKET" || { echo "::error::Set VAULT_BACKUP_S3_BUCKET in the selected GitHub environment"; exit 1; }
     
-    - run: mkdir -p ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}eks${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
+    - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
     - name: Cache Terraform
       uses: actions/cache@v6
       with:
-        path: ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}eks${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
-        key: terraform-eks-${{ runner.os }}-${{ hashFiles('.terraform.lock.hcl') }}
+        path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+        key: terraform-eks-${{ inputs.environment }}-${{ runner.os }}-${{ hashFiles(format('{0}/.terraform.lock.hcl', env.TF_ROOT)) }}
         restore-keys: |
-          terraform-eks-${{ runner.os }}-
+          terraform-eks-${{ inputs.environment }}-${{ runner.os }}-
     
     - name: Terraform Init
       id: init
-      run: terraform init -input=false --lockfile=readonly
+      run: terraform -chdir="$TF_ROOT" init -input=false --lockfile=readonly
 
     - name: Terraform Validate
       id: validate
-      run: terraform validate -no-color
+      run: terraform -chdir="$TF_ROOT" validate -no-color
 
     - name: Terraform Plan
       id: plan
-      run: terraform plan -no-color -input=false -var="cicd_admin_role_arn=${{ vars.TF_ROLE_ARN_READONLY }}" --out=eks_tf_output.tfplan
+      env:
+        TF_VAR_cicd_admin_role_arn: ${{ vars.TF_ROLE_ARN_READONLY }}
+        TF_VAR_vault_unseal_kms_key_arn: ${{ vars.VAULT_UNSEAL_KMS_KEY_ARN }}
+        TF_VAR_vault_backup_s3_bucket: ${{ vars.VAULT_BACKUP_S3_BUCKET }}
+      run: >-
+        terraform -chdir="$TF_ROOT" plan -no-color -input=false
+        -var-file="../${{ inputs.environment }}.tfvars"
+        --out=eks_tf_output.tfplan
     
     - name: Upload file
       uses: actions/upload-artifact@v6
       with:
         name: eks-tfplan
-        path: eks/eks_tf_output.tfplan
+        path: ${{ env.TF_ROOT }}/eks_tf_output.tfplan
         retention-days: 1
 
   terraform-eks-apply:
     runs-on: ubuntu-latest
-    environment: prod
+    environment: ${{ inputs.environment }}
     needs: terraform-eks-plan
     env: 
-      TF_PLUGIN_CACHE_DIR: /home/runner/work/terraform-micro/terraform-micro/eks/.terraform.d/plugin-cache
-
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./eks
+      TF_ROOT: ${{ inputs.environment }}/eks
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/${{ inputs.environment }}/eks/.terraform.d/plugin-cache
   
     steps:
 
@@ -105,37 +120,33 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         name: eks-tfplan
-        path: eks
+        path: ${{ env.TF_ROOT }}
   
-    - run: mkdir -p ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}eks${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
+    - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
     - name: Cache Terraform
       uses: actions/cache@v6
       with:
-        path: ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}eks${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
-        key: terraform-eks-${{ runner.os }}-${{ hashFiles('.terraform.lock.hcl') }}
+        path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+        key: terraform-eks-${{ inputs.environment }}-${{ runner.os }}-${{ hashFiles(format('{0}/.terraform.lock.hcl', env.TF_ROOT)) }}
         restore-keys: |
-            terraform-eks-${{ runner.os }}-
+          terraform-eks-${{ inputs.environment }}-${{ runner.os }}-
     
     - name: Terraform Init
       id: init
-      run: terraform init -input=false -lockfile=readonly
+      run: terraform -chdir="$TF_ROOT" init -input=false -lockfile=readonly
 
     - name: Terraform Apply
       id: apply
-      run: terraform apply -no-color eks_tf_output.tfplan
+      run: terraform -chdir="$TF_ROOT" apply -no-color eks_tf_output.tfplan
   
   terraform-argocd-plan:
-    environment: preprod
+    environment: ${{ inputs.environment == 'prod' && 'preprod' || 'stg' }}
     runs-on: ubuntu-latest
     needs: terraform-eks-apply
     env: 
-      TF_PLUGIN_CACHE_DIR: /home/runner/work/terraform-micro/terraform-micro/argocd/.terraform.d/plugin-cache
-
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./argocd
+      TF_ROOT: ${{ inputs.environment }}/argocd
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/${{ inputs.environment }}/argocd/.terraform.d/plugin-cache
   
     steps:
 
@@ -153,48 +164,44 @@ jobs:
         role-session-name: tf-session
         aws-region: ${{ vars.AWS_DEFAULT_REGION }}
     
-    - run: mkdir -p ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}argocd${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
+    - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
     - name: Cache Terraform
       uses: actions/cache@v6
       with:
-        path: ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}argocd${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
-        key: terraform-argocd-${{ runner.os }}-${{ hashFiles('.terraform.lock.hcl') }}
+        path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+        key: terraform-argocd-${{ inputs.environment }}-${{ runner.os }}-${{ hashFiles(format('{0}/.terraform.lock.hcl', env.TF_ROOT)) }}
         restore-keys: |
-          terraform-argocd-${{ runner.os }}-
+          terraform-argocd-${{ inputs.environment }}-${{ runner.os }}-
     
     - name: Terraform Init
       id: init
-      run: terraform init -input=false --lockfile=readonly
+      run: terraform -chdir="$TF_ROOT" init -input=false --lockfile=readonly
 
     - name: Terraform Validate
       id: validate
-      run: terraform validate -no-color
+      run: terraform -chdir="$TF_ROOT" validate -no-color
 
     - name: Terraform Plan
       id: plan
       env:
         TF_VAR_k8s_git_repository_ssh_private_key: ${{ secrets.K8S_REPO_SSH_KEY }}
-      run: terraform plan -no-color -input=false --out=argocd_tf_output.tfplan
+      run: terraform -chdir="$TF_ROOT" plan -no-color -input=false -var-file="../${{ inputs.environment }}.tfvars" --out=argocd_tf_output.tfplan
 
     - name: Upload file
       uses: actions/upload-artifact@v6
       with:
         name: argocd-tfplan
-        path: argocd/argocd_tf_output.tfplan
+        path: ${{ env.TF_ROOT }}/argocd_tf_output.tfplan
         retention-days: 1
   
   terraform-argocd-apply:
     runs-on: ubuntu-latest
-    environment: prod
+    environment: ${{ inputs.environment }}
     needs: terraform-argocd-plan
     env:
-      TF_PLUGIN_CACHE_DIR: /home/runner/work/terraform-micro/terraform-micro/argocd/.terraform.d/plugin-cache
-
-    defaults:
-      run:
-        shell: bash
-        working-directory: ./argocd
+      TF_ROOT: ${{ inputs.environment }}/argocd
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/${{ inputs.environment }}/argocd/.terraform.d/plugin-cache
   
     steps:
 
@@ -208,7 +215,7 @@ jobs:
     - name: Configure AWS Credentials
       uses: aws-actions/configure-aws-credentials@v6.2.3
       with:
-        role-to-assume: ${{ vars.TF_ROLE_ARN_READONLY }}
+        role-to-assume: ${{ vars.TF_ROLE_ARN_ADMIN }}
         role-session-name: tf-sesssion
         aws-region: ${{ vars.AWS_DEFAULT_REGION }}
 
@@ -216,32 +223,33 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         name: argocd-tfplan
-        path: argocd
+        path: ${{ env.TF_ROOT }}
 
     - name: Set up kubectl
       uses: azure/setup-kubectl@v5.1.0
       with:
         version: '1.36'
 
-    - run: mkdir -p ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}argocd${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
+    - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
 
     - name: Cache Terraform
       uses: actions/cache@v6
       with:
-        path: ${{ env.TF_PLUGIN_CACHE_DIR_PREFIX }}argocd${{ env.TF_PLUGIN_CACHE_DIR_SUFIX }}
-        key: terraform-argocd-${{ runner.os }}-${{ hashFiles('.terraform.lock.hcl') }}
+        path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+        key: terraform-argocd-${{ inputs.environment }}-${{ runner.os }}-${{ hashFiles(format('{0}/.terraform.lock.hcl', env.TF_ROOT)) }}
         restore-keys: |
-            terraform-argocd-${{ runner.os }}-
+          terraform-argocd-${{ inputs.environment }}-${{ runner.os }}-
     
     - name: Terraform Init
       id: init
-      run: terraform init -input=false -lockfile=readonly
+      run: terraform -chdir="$TF_ROOT" init -input=false -lockfile=readonly
 
     - name: Render repository SSH key
       id: render-ssh-key
       env:
         K8S_REPO_SSH_KEY: ${{ secrets.K8S_REPO_SSH_KEY }}
       run: |
+        cd "$TF_ROOT"
         python3 - <<'PY'
         import os
         import textwrap
@@ -261,4 +269,4 @@ jobs:
 
     - name: Terraform Apply
       id: apply
-      run: terraform apply -no-color argocd_tf_output.tfplan
+      run: terraform -chdir="$TF_ROOT" apply -no-color argocd_tf_output.tfplan

@@ -45,6 +45,19 @@ Terraform roots are grouped by environment and component:
 
 The roots share reusable modules under `modules/`.
 
+## GitHub Actions deployment
+
+Run the `terraform` workflow manually and choose `stg` or `prod`. Production
+plan jobs use the protected `preprod` GitHub Environment; staging uses `stg`
+and does not pass through `preprod`. Configure `stg` without required reviewers
+if staging should proceed without approval.
+
+Configure `TF_ROLE_ARN_READONLY`, `TF_ROLE_ARN_ADMIN`, and `AWS_DEFAULT_REGION`
+as GitHub Actions variables. The EKS plan also requires
+`VAULT_UNSEAL_KMS_KEY_ARN` and `VAULT_BACKUP_S3_BUCKET`; Argo CD requires the
+`K8S_REPO_SSH_KEY` secret. Make these available to the matching plan/apply
+environments.
+
 Initialize and plan production with:
 
 ```bash
