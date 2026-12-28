@@ -6,6 +6,11 @@ This project provisions an AWS VPC and an EKS cluster using:
 - the public Terraform AWS EKS module from the registry
 - an S3 backend for Terraform state
 
+## Providers lock
+terraform providers lock \
+  -platform=windows_amd64 \
+  -platform=linux_amd64
+
 ## Prerequisites
 
 - Terraform >= 1.15.0
