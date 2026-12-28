@@ -12,19 +12,6 @@ This project provisions an AWS VPC and an EKS cluster using:
 - AWS CLI configured with an account and region
 - IAM permissions to create VPC, EKS, IAM roles, and S3/DynamoDB state resources
 
-## S3 backend setup
-
-Create an S3 bucket and DynamoDB lock table first:
-
-```bash
-aws s3 mb s3://my-terraform-state-bucket --region us-east-1
-aws dynamodb create-table \
-  --table-name terraform-locks \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 \
-  --region us-east-1
-```
 
 Then copy the backend example and update the values:
 
