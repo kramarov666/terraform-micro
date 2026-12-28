@@ -159,13 +159,13 @@ resource "aws_iam_policy" "eks_additional" {
 
 #Aws load balancer controller part
 resource "aws_iam_policy" "AWSLoadBalancerControllerIAMPolicy" {
-  name   = var.environment == "prod" ? "AWSLoadBalancerControllerIAMPolicy" : "${local.name_prefix}-AWSLoadBalancerControllerIAMPolicy"
-  policy = file("${path.module}/files/AWSLoadBalancerControllerIAMPolicy.json")
+  name   = "${local.name_prefix}-AWSLoadBalancerControllerIAMPolicy"
+  policy = file("${path.root}/../../common-files/AWSLoadBalancerControllerIAMPolicy.json")
   tags   = var.tags
 }
 
 resource "aws_iam_role" "aws_load_balancer_controller" {
-  name = var.environment == "prod" ? "aws-load-balancer-controller" : "${local.name_prefix}-aws-load-balancer-controller"
+  name = "${local.name_prefix}-aws-load-balancer-controller"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -223,7 +223,7 @@ resource "aws_eks_access_policy_association" "eks-devops-cluster-access" {
 
 #EBS csi driver part
 resource "aws_iam_policy" "ebs_csi_driver" {
-  name = var.environment == "prod" ? "AmazonEKS_EBS_CSI_DriverPolicy" : "${local.name_prefix}-AmazonEKS_EBS_CSI_DriverPolicy"
+  name = "${local.name_prefix}-AmazonEKS_EBS_CSI_DriverPolicy"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -261,7 +261,7 @@ resource "aws_iam_policy" "ebs_csi_driver" {
 
 
 resource "aws_iam_role" "aws_ebs_csi_driver_role" {
-  name = var.environment == "prod" ? "AmazonEKS_EBS_CSI_DriverRole" : "${local.name_prefix}-AmazonEKS_EBS_CSI_DriverRole"
+  name = "${local.name_prefix}-AmazonEKS_EBS_CSI_DriverRole"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -295,7 +295,7 @@ resource "aws_iam_role_policy_attachment" "eks_ebs_csi_driver_additional" {
 
 #Karpenter permission and roles part, todo move it to a separate file
 resource "aws_iam_role" "karpenter_node" {
-  name = "KarpenterNodeRole-${local.cluster_name}"
+  name = "${local.name_prefix}-KarpenterNodeRole"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -330,7 +330,7 @@ resource "aws_eks_access_entry" "karpenter_node" {
 }
 
 resource "aws_iam_role" "karpenter_controller" {
-  name = "${local.cluster_name}-karpenter"
+  name = "${local.name_prefix}-karpenter"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -353,7 +353,7 @@ resource "aws_iam_role" "karpenter_controller" {
 }
 
 resource "aws_iam_policy" "karpenter_controller" {
-  name        = "${local.cluster_name}-karpenter-controller"
+  name        = "${local.name_prefix}-karpenter-controller"
   description = "Permissions for Karpenter to discover and manage EC2 capacity"
 
   policy = jsonencode({
