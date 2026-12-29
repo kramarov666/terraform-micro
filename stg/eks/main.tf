@@ -90,12 +90,13 @@ module "eks" {
 
   eks_managed_node_groups = {
     main = {
-      name           = "main-ng"
+      name           = "${local.name_prefix}-main-ng"
       instance_types = var.node_group_instance_types
       min_size       = var.node_group_min_size
       max_size       = var.node_group_max_size
       desired_size   = var.node_group_desired_size
       subnet_ids     = module.vpc.private_subnet_ids
+      tags           = local.default_tags
 
       taints = {
         critical_addons_only = {
