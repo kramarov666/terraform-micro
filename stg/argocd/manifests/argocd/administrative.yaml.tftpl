@@ -14,7 +14,7 @@ spec:
     helm:
       values: |
         tags:
-${indent(12, yamlencode(tags))}
+            ${indent(12, yamlencode(tags))}
       parameters:
         - name: kmsKeyId
           value: "${ebs_kms_key_id}"
