@@ -77,3 +77,8 @@ output "karpenter_node_role_name" {
   description = "IAM role name for EC2 instances provisioned by Karpenter"
   value       = aws_iam_role.karpenter_node.name
 }
+
+output "default_tags" {
+  description = "Standard tags applied to EKS infrastructure resources"
+  value       = local.default_tags
+}
