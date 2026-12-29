@@ -1,3 +1,5 @@
+!stg/stg.tfvars
+!prod/prod.tfvars
 **/.terraform
 **/*.tfstate
 **/*.tfstate.*
@@ -9,3 +11,4 @@ crash.log
 **/terraform.tfvars
 terraform.tfvars.json
 **/*.rendered.yaml
+
