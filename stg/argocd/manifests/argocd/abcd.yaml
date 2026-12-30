@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: git@github.com:kramarov666/miracle6-k8s.git
     targetRevision: HEAD
-    path: abcd
+    path: abcd/overlays/stg
   destination:
     server: https://kubernetes.default.svc
     namespace: miracle6
