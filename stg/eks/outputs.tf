@@ -82,3 +82,8 @@ output "default_tags" {
   description = "Standard tags applied to EKS infrastructure resources"
   value       = local.default_tags
 }
+
+output "karpenter_tags" {
+  description = "Tags applied to EC2 instances provisioned by Karpenter"
+  value       = var.karpenter_tags
+}

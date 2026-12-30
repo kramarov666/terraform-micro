@@ -13,6 +13,11 @@ locals {
     Environment = var.environment
   })
 
+  karpenter_tags = merge(data.terraform_remote_state.eks.outputs.karpenter_tags, {
+    Environment = var.environment
+    Name        = "${var.environment}-karpenter"
+  })
+
   application_template_variables = {
     cluster_name                   = data.terraform_remote_state.eks.outputs.eks_cluster_name
     cluster_endpoint               = data.terraform_remote_state.eks.outputs.eks_cluster_endpoint
@@ -26,6 +31,7 @@ locals {
     ebs_driver_role_arn            = data.terraform_remote_state.eks.outputs.ebs_driver_role_arn
     vault_backup_recovery_role_arn = data.terraform_remote_state.eks.outputs.vault_backup_recovery_role_arn
     tags                           = data.terraform_remote_state.eks.outputs.default_tags
+    karpenter_tags                 = local.karpenter_tags
   }
 
   templated_apps = [

@@ -15,6 +15,8 @@ spec:
       values: |
         tags:
             ${indent(12, yamlencode(tags))}
+        karpenterTags:
+            ${indent(12, yamlencode(karpenter_tags))}
       parameters:
         - name: kmsKeyId
           value: "${ebs_kms_key_id}"

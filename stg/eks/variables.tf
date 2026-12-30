@@ -62,9 +62,15 @@ variable "tags" {
   description = "Default resource tags"
   type        = map(string)
   default = {
-    Project     = "terraform-micro"
-    ManagedBy   = "terraform"
+    Project   = "terraform-micro"
+    ManagedBy = "terraform"
   }
+}
+
+variable "karpenter_tags" {
+  description = "Tags applied to EC2 instances provisioned by Karpenter"
+  type        = map(string)
+  default     = {}
 }
 
 variable "eks_module_version" {

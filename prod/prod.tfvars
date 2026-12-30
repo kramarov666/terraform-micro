@@ -9,8 +9,12 @@ node_group_min_size       = 1
 node_group_max_size       = 4
 node_group_instance_types = ["c7i-flex.large"]
 tags = {
-  Project     = "terraform-micro"
-  ManagedBy   = "terraform"
+  Project   = "terraform-micro"
+  ManagedBy = "terraform"
+}
+karpenter_tags = {
+  Project   = "terraform-micro"
+  ManagedBy = "karpeneter"
 }
 eks_module_version   = "21.24.1"
 argocd_namespace     = "argocd"

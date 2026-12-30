@@ -76,6 +76,9 @@ from the staging EKS state.
 The Argo CD configuration deploys the Karpenter Helm chart at version `1.15.0`.
 The EKS Terraform configuration provides the controller's IRSA role, the EC2
 node role, and subnet and security-group discovery tags.
+Karpenter-provisioned instances use the separate `karpenter_tags` map in each
+environment's tfvars file, plus an `Environment` tag and an environment-specific
+`Name` tag (`<env>-karpenter`).
 
 Karpenter does not launch nodes until a `NodePool` and matching `EC2NodeClass`
 are applied to the cluster. Configure those resources in the Kubernetes Git

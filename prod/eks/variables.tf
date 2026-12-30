@@ -68,6 +68,12 @@ variable "tags" {
   }
 }
 
+variable "karpenter_tags" {
+  description = "Tags applied to EC2 instances provisioned by Karpenter"
+  type        = map(string)
+  default     = {}
+}
+
 variable "eks_module_version" {
   description = "Version of the EKS module to use"
   type        = string
